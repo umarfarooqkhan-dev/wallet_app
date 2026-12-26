@@ -1,0 +1,48 @@
+name: Build wallet APKs
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.9"
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build plain and obfuscated APKs
+        run: |
+          mkdir -p out
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk out/wallet-plain.apk
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols
+          cp build/app/outputs/flutter-apk/app-release.apk out/wallet-obfuscated.apk
+
+      - name: Search APKs for the hardcoded key
+        run: |
+          for f in out/*.apk; do
+            rm -rf x && mkdir x && unzip -q "$f" -d x
+            echo "== $f"
+            for p in "WALLET-STATIC-KEY-9f2c7a"; do
+              n=$(grep -raoF -- "$p" x | wc -l)
+              echo "   '$p' -> $n match(es)"
+            done
+          done | tee out/results.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wallet-apks
+          path: out/*
