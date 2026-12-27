@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'wallet_storage.dart';
+import 'network_client.dart';
 
 const Color kBg = Color(0xFF10151B);
 const Color kSurface = Color(0xFF171F27);
@@ -297,7 +298,20 @@ class _WalletHomePageState extends State<WalletHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Wallet')),
+      appBar: AppBar(
+  title: const Text('Wallet'),
+  actions: [
+    IconButton(
+      icon: const Icon(Icons.sync),
+      onPressed: () async {
+        final result = await WalletNetworkClient().syncWithServer();
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
+        }
+      },
+    ),
+  ],
+),
       body: Column(
         children: [
           Container(
